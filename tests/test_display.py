@@ -10,6 +10,7 @@ from PIL import Image
 
 from moviequotes.config import Config, load_config
 from moviequotes.display import make_display
+from moviequotes.palette import PANEL_COLORS
 from moviequotes.renderer import HEIGHT, WIDTH
 
 REPO = Path(__file__).resolve().parent.parent
@@ -95,7 +96,7 @@ class PreviewDisplayTests(unittest.TestCase):
         self.display.show(frame)
         self.assertEqual(self._cover(), ("normal", "#000000"))
         self._pump(0.225)
-        self.assertEqual(self._cover(), ("normal", "#ffffff"))
+        self.assertEqual(self._cover(), ("normal", "#a1a4a5"))  # panel white
         self._pump(0.15)
         self.assertEqual(self._cover()[0], "hidden")
         self.assertEqual(self.display._photo.width(), WIDTH)
@@ -113,7 +114,17 @@ class PreviewDisplayTests(unittest.TestCase):
         self.display.show(Image.new("RGB", (WIDTH, HEIGHT), (0, 0, 255)))
         self._pump(0.35)
         self.assertEqual(self._cover()[0], "hidden")
-        self.assertEqual(self.display._photo._PhotoImage__photo.get(0, 0), (0, 0, 255))
+        self.assertEqual(self.display._photo._PhotoImage__photo.get(0, 0), PANEL_COLORS[4])
+
+    def test_panel_colors_by_default_and_toggle(self):
+        self.display.flash_ms = 0
+        self.display.show(Image.new("RGB", (WIDTH, HEIGHT), (255, 255, 255)))
+        pixel = lambda: self.display._photo._PhotoImage__photo.get(0, 0)
+        self.assertEqual(pixel(), PANEL_COLORS[1])
+        self.display.toggle_colors()
+        self.assertEqual(pixel(), (255, 255, 255))
+        self.display.toggle_colors()
+        self.assertEqual(pixel(), PANEL_COLORS[1])
 
     def test_rejects_wrong_size(self):
         with self.assertRaises(ValueError):

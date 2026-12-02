@@ -1,4 +1,8 @@
-"""Draws one quote card on an 800x480 canvas in the Spectra 6 palette."""
+"""Draws one quote card on an 800x480 canvas in the Spectra 6 palette.
+
+With a poster, the poster sits top-left and the quote takes a narrower column beside it;
+without one, the quote spans the card. The footer (title, year, stars) is full width either way.
+"""
 
 from __future__ import annotations
 
@@ -7,10 +11,10 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
 
 from .models import Film
-from .palette import BLACK, GREEN, RED, WHITE, to_spectra
+from .palette import BLACK, RED, WHITE, YELLOW, to_spectra
 
 WIDTH, HEIGHT = 800, 480
 FONT_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
@@ -31,6 +35,19 @@ LINE_SPACING = 1.32
 QUOTE_MARK_SIZE = 140
 QUOTE_MARK_POS = (MARGIN - 10, 8)
 
+# Poster layout: a 2:3 poster top-left (its border lines up with the rule and title),
+# quote column to its right.
+POSTER_BORDER = 2
+POSTER_BOX = (MARGIN + POSTER_BORDER, 34, MARGIN + POSTER_BORDER + 216, 34 + 324)
+POSTER_CONTRAST = 1.15  # firmer blacks; dithering to 6 colors otherwise looks washed out
+POSTER_QUOTE_BOX = (POSTER_BOX[2] + 72, 40, WIDTH - MARGIN, 356)
+POSTER_QUOTE_MAX_SIZE = 40
+# The quotation mark hangs just left of the first line, its top level with the line's
+# letters, but never closer to the poster than POSTER_MARK_MIN_GAP.
+POSTER_MARK_SIZE = 110
+POSTER_MARK_GAP = 12
+POSTER_MARK_MIN_GAP = 18
+
 RULE_Y = 378
 FOOTER_TOP = 398
 FOOTER_BOTTOM = HEIGHT - 36
@@ -43,7 +60,7 @@ STAR_SPACING = 33
 
 QUOTE_MARK_COLOR = RED
 TEXT_COLOR = BLACK
-STAR_COLOR = GREEN
+STAR_COLOR = YELLOW
 
 
 class QuoteDoesNotFit(ValueError):
@@ -128,11 +145,12 @@ def _balanced_wrap(text: str, font: ImageFont.FreeTypeFont, max_width: int) -> l
     return _wrap(text, font, lo)
 
 
-def fit_quote(text: str) -> tuple[ImageFont.FreeTypeFont, list[str], int]:
-    """Largest font size whose wrapped quote fits QUOTE_BOX. Returns (font, lines, line_height)."""
-    left, top, right, bottom = QUOTE_BOX
+def fit_quote(text: str, box: tuple[int, int, int, int] = QUOTE_BOX,
+              max_size: int = QUOTE_MAX_SIZE) -> tuple[ImageFont.FreeTypeFont, list[str], int]:
+    """Largest font size whose wrapped quote fits box. Returns (font, lines, line_height)."""
+    left, top, right, bottom = box
     box_w, box_h = right - left, bottom - top
-    for size in range(QUOTE_MAX_SIZE, QUOTE_MIN_SIZE - 1, -1):
+    for size in range(max_size, QUOTE_MIN_SIZE - 1, -1):
         font = _quote_font(size)
         lines = _wrap(text, font, box_w)
         if not lines:
@@ -205,25 +223,68 @@ def _draw_rating(image: Image.Image, rating: float, right: int, cy: int) -> None
         _draw_star(image, first_cx + i * STAR_SPACING, cy, half=(half and i == count - 1))
 
 
-def render(quote: str, film: Film) -> Image.Image:
-    """Render a quote card. Raises QuoteDoesNotFit if the quote is too long to fit."""
+def prepare_poster(poster: Image.Image) -> Image.Image:
+    """Crop/scale a poster to POSTER_BOX and dither it to the Spectra 6 colors."""
+    left, top, right, bottom = POSTER_BOX
+    poster = ImageOps.fit(poster.convert("RGB"), (right - left, bottom - top), Image.Resampling.LANCZOS)
+    poster = ImageEnhance.Contrast(poster).enhance(POSTER_CONTRAST)
+    return to_spectra(poster, dither=True)
+
+
+@lru_cache(maxsize=None)
+def _mark_ink(size: int) -> tuple[int, int, int, int]:
+    """Ink box of the big quotation mark drawn at (0, 0) with anchor "la", measured from
+    drawn pixels (font.getbbox is much looser than the ink for this glyph)."""
+    mask = Image.new("1", (size * 3, size * 3), 0)
+    draw = ImageDraw.Draw(mask)
+    draw.fontmode = "1"
+    draw.text((size, size), "\u201c", font=_font("Literata-BoldQuotes.ttf", size), fill=1, anchor="la")
+    left, top, right, bottom = mask.getbbox()
+    return left - size, top - size, right - size, bottom - size
+
+
+def _hanging_mark_pos(font: ImageFont.FreeTypeFont, first_line: str, center_x: float,
+                      line_top: float) -> tuple[float, float]:
+    """Where to draw the quotation mark (anchor "la") so it hangs beside the first line."""
+    ink_left, ink_top, ink_right, _ = _mark_ink(POSTER_MARK_SIZE)
+    line_left = center_x - font.getlength(first_line) / 2
+    letters_top = line_top + font.getbbox(first_line, anchor="la")[1]
+    x = max(line_left - POSTER_MARK_GAP - ink_right, POSTER_BOX[2] + POSTER_MARK_MIN_GAP - ink_left)
+    return x, letters_top - ink_top
+
+
+def render(quote: str, film: Film, poster: Image.Image | None = None) -> Image.Image:
+    """Render a quote card, with the film's poster if given. Raises QuoteDoesNotFit if the
+    quote is too long to fit."""
     text = clean_quote(quote)
-    font, lines, line_h = fit_quote(text)
+    if poster is None:
+        quote_box = QUOTE_BOX
+        font, lines, line_h = fit_quote(text)
+    else:
+        quote_box = POSTER_QUOTE_BOX
+        font, lines, line_h = fit_quote(text, quote_box, POSTER_QUOTE_MAX_SIZE)
 
     image = Image.new("RGB", (WIDTH, HEIGHT), WHITE)
     draw = ImageDraw.Draw(image)
     draw.fontmode = "1"  # no anti-aliasing: the panel can't show in-between shades
 
-    # Big opening quotation mark.
-    draw.text(QUOTE_MARK_POS, "\u201c", font=_font("Literata-BoldQuotes.ttf", QUOTE_MARK_SIZE),
-              fill=QUOTE_MARK_COLOR, anchor="la")
-
-    # Quote, centered in its box.
-    left, top, right, bottom = QUOTE_BOX
+    # Quote block position, centered in its box.
+    left, top, right, bottom = quote_box
     ascent, descent = font.getmetrics()
     block_h = (len(lines) - 1) * line_h + ascent + descent
     y = top + (bottom - top - block_h) / 2
     center_x = (left + right) / 2
+
+    # Big opening quotation mark: in the left gutter, or hanging beside the first line
+    # when a poster is present.
+    if poster is None:
+        mark_pos, mark_size = QUOTE_MARK_POS, QUOTE_MARK_SIZE
+    else:
+        mark_pos, mark_size = _hanging_mark_pos(font, lines[0], center_x, y), POSTER_MARK_SIZE
+    draw.text(mark_pos, "\u201c", font=_font("Literata-BoldQuotes.ttf", mark_size),
+              fill=QUOTE_MARK_COLOR, anchor="la")
+
+    # Quote lines.
     for line in lines:
         draw.text((center_x, y), line, font=font, fill=TEXT_COLOR, anchor="ma")
         y += line_h
@@ -248,4 +309,11 @@ def render(quote: str, film: Film) -> Image.Image:
     if film.rating:
         _draw_rating(image, film.rating, WIDTH - MARGIN, footer_mid)
 
-    return to_spectra(image)
+    image = to_spectra(image)
+    if poster is not None:
+        # Dithered separately so the photo gets dithering and the text stays crisp.
+        left, top, right, bottom = POSTER_BOX
+        b = POSTER_BORDER
+        ImageDraw.Draw(image).rectangle((left - b, top - b, right + b - 1, bottom + b - 1), fill=TEXT_COLOR)
+        image.paste(prepare_poster(poster), (left, top))
+    return image

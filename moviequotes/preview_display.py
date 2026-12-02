@@ -1,7 +1,9 @@
 """Emulator window: each frame at 800x480 inside a dark bezel.
 
-Space shows the next quote now, Esc quits. Scheduling uses Tk's after(), never sleep(),
-so the window stays responsive.
+Frames are shown in the panel's measured ink colors (grey paper, muted inks) so the
+preview looks like the real frame. Space shows the next quote now, C toggles between panel
+colors and the pure colors the card is drawn in, Esc quits. Scheduling uses Tk's after(),
+never sleep(), so the window stays responsive.
 """
 
 from __future__ import annotations
@@ -13,11 +15,13 @@ from typing import Callable
 from PIL import Image, ImageTk
 
 from .display import Display
+from .palette import PANEL_COLORS, to_panel_colors
 from .renderer import HEIGHT, WIDTH
 
 BEZEL = 36
 BEZEL_COLOR = "#1c1c1e"
-TITLE = "Movie Quote Frame  —  Space: next quote  ·  Esc: quit"
+TITLE = "Movie Quote Frame  —  Space: next quote  ·  C: panel/pure colors  ·  Esc: quit"
+FLASH_COLORS = tuple("#%02x%02x%02x" % PANEL_COLORS[i] for i in (0, 1))  # panel black, white
 
 
 def _make_dpi_aware() -> None:
@@ -48,6 +52,8 @@ class PreviewDisplay(Display):
         self._image_item = self._canvas.create_image(0, 0, anchor="nw")
         self._cover = self._canvas.create_rectangle(0, 0, WIDTH, HEIGHT, width=0, state="hidden")
         self._photo: ImageTk.PhotoImage | None = None
+        self._frame: Image.Image | None = None  # last frame, as drawn (pure colors)
+        self.panel_colors = True
 
         self._flash_jobs: list[str] = []
         self._timer: str | None = None
@@ -55,6 +61,8 @@ class PreviewDisplay(Display):
         self._interval_ms = 0
 
         self._root.bind("<Escape>", lambda _e: self.close())
+        self._root.bind("<KeyPress-c>", lambda _e: self.toggle_colors())
+        self._root.bind("<KeyPress-C>", lambda _e: self.toggle_colors())
         self._root.protocol("WM_DELETE_WINDOW", self.close)
 
     # --- Display ------------------------------------------------------------
@@ -63,15 +71,23 @@ class PreviewDisplay(Display):
         if image.size != (WIDTH, HEIGHT):
             raise ValueError(f"expected a {WIDTH}x{HEIGHT} image, got {image.size}")
         self._cancel_flash()
-        photo = ImageTk.PhotoImage(image.convert("RGB"), master=self._root)
+        self._frame = image
+        photo = self._photo_for(image)
         if not self.flash_ms:
             self._put(photo)
             return
-        self._cover_with("#000000")
+        black, white = FLASH_COLORS if self.panel_colors else ("#000000", "#ffffff")
+        self._cover_with(black)
         self._flash_jobs = [
-            self._root.after(self.flash_ms, self._cover_with, "#ffffff"),
+            self._root.after(self.flash_ms, self._cover_with, white),
             self._root.after(2 * self.flash_ms, self._put, photo),
         ]
+
+    def toggle_colors(self) -> None:
+        """Switch between the panel's measured colors and the pure drawing colors."""
+        self.panel_colors = not self.panel_colors
+        if self._frame is not None and not self._flash_jobs:
+            self._put(self._photo_for(self._frame))
 
     def run(self, next_image: Callable[[], Image.Image], interval_s: float) -> None:
         self._next_image = next_image
@@ -99,6 +115,10 @@ class PreviewDisplay(Display):
         # loop keeps going.
         self._timer = self._root.after(self._interval_ms, self._advance)
         self.show(self._next_image())
+
+    def _photo_for(self, image: Image.Image) -> ImageTk.PhotoImage:
+        shown = to_panel_colors(image) if self.panel_colors else image.convert("RGB")
+        return ImageTk.PhotoImage(shown, master=self._root)
 
     def _put(self, photo: ImageTk.PhotoImage) -> None:
         self._photo = photo  # keep a reference or Tk drops the image

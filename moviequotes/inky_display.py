@@ -5,6 +5,7 @@ from __future__ import annotations
 from PIL import Image
 
 from .display import Display
+from .palette import to_indexed
 from .renderer import HEIGHT, WIDTH
 
 
@@ -23,6 +24,9 @@ class InkyDisplay(Display):
             raise RuntimeError(f"expected an {WIDTH}x{HEIGHT} panel, found {size[0]}x{size[1]}")
 
     def show(self, image: Image.Image) -> None:
-        # A Spectra 6 refresh takes roughly 20-30 s; show() blocks until it's done.
-        self._panel.set_image(image)
+        # A 6-color palette image tells inky the inks are already chosen, so it skips its
+        # own dithering and the panel shows exactly what the preview showed. (An RGB image
+        # would be dithered again.) A Spectra 6 refresh takes roughly 20-30 s; show()
+        # blocks until it's done.
+        self._panel.set_image(to_indexed(image))
         self._panel.show()

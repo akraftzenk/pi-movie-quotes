@@ -1,6 +1,9 @@
 """Render sample quote cards to output/ as PNGs.
 
     python -m moviequotes.samples
+
+Sample posters are read from cache/posters/ (gitignored) until OMDb is hooked up; a film
+without one there renders in the no-poster layout.
 """
 
 from __future__ import annotations
@@ -14,7 +17,17 @@ from PIL import Image
 from .models import Film
 from .renderer import QuoteDoesNotFit, quote_length_ok, render
 
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT_DIR = ROOT / "output"
+POSTER_DIR = ROOT / "cache" / "posters"
+
+SAMPLE_POSTERS = {
+    "The Big Lebowski": "the-big-lebowski.jpg",
+    "The Princess Bride": "the-princess-bride.jpg",
+    "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb": "dr-strangelove.jpg",
+    "The Godfather": "the-godfather.jpg",
+    "Network": "network.jpg",
+}
 
 SAMPLES: list[tuple[str, Film]] = [
     ("Well, sir, it's this rug I had. It really tied the room together.",
@@ -39,6 +52,15 @@ SAMPLES: list[tuple[str, Film]] = [
 ]
 
 
+def sample_poster(film: Film) -> Image.Image | None:
+    name = SAMPLE_POSTERS.get(film.title)
+    path = POSTER_DIR / name if name else None
+    if path is None or not path.exists():
+        return None
+    with Image.open(path) as image:
+        return image.convert("RGB")
+
+
 def sample_cards() -> Iterator[Image.Image]:
     """Rendered sample cards, round and round, skipping any that don't fit."""
     while True:
@@ -47,7 +69,7 @@ def sample_cards() -> Iterator[Image.Image]:
             if not quote_length_ok(quote):
                 continue
             try:
-                image = render(quote, film)
+                image = render(quote, film, sample_poster(film))
             except QuoteDoesNotFit:
                 continue
             shown += 1
@@ -67,7 +89,7 @@ def main() -> None:
             print(f"skip  #{i} {film.title}: quote length out of range")
             continue
         try:
-            image = render(quote, film)
+            image = render(quote, film, sample_poster(film))
         except QuoteDoesNotFit:
             print(f"skip  #{i} {film.title}: quote doesn't fit")
             continue

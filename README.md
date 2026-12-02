@@ -22,12 +22,14 @@ Tkinter ships with the python.org installer on Windows; no extra install needed.
 ## Try it
 
 ```powershell
-python -m moviequotes           # opens the emulator window (Space: next quote, Esc: quit)
+python -m moviequotes           # emulator window (Space: next quote, C: panel/pure colors, Esc: quit)
 python -m moviequotes.samples   # renders sample quote cards to output/*.png
 python -m unittest -v           # runs the tests
 ```
 
 Until the Wikiquote and Letterboxd sources are built, the window cycles through the sample quotes.
+Sample posters are read from `cache/posters/` (gitignored, so posters stay out of the repo) until
+OMDb is hooked up; a card without a poster falls back to the full-width layout.
 
 ## Config
 
