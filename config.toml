@@ -8,3 +8,13 @@ interval_minutes = 5
 
 # Preview only: flash black, then white, before each new quote, like the e-ink refresh.
 flash = true
+
+# Films to quote, as "Title (Year)". The year picks the right Wikiquote page
+# ("Heat (1995)", not another "Heat"). Until the Letterboxd ratings source is built, these
+# are the only films shown; leave the list empty to cycle the built-in sample quotes.
+favorites = [
+    "The Big Lebowski (1998)",
+    "The Princess Bride (1987)",
+    "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb (1964)",
+    "The Godfather (1972)",
+]

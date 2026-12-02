@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass, fields
 from pathlib import Path
+
+from .models import Film
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.toml"
 DISPLAYS = ("preview", "inky")
@@ -15,8 +18,14 @@ class Config:
     display: str = "preview"       # "preview" on Windows, "inky" on the Pi
     interval_minutes: float = 5.0  # time between quotes
     flash: bool = True             # preview only: mimic the e-ink refresh flash
+    favorites: tuple[Film, ...] = ()  # films to quote, written "Title (Year)" in the file
 
     def __post_init__(self) -> None:
+        if not isinstance(self.favorites, (list, tuple)):
+            raise ValueError('favorites must be a list like ["The Big Lebowski (1998)"]')
+        object.__setattr__(self, "favorites", tuple(
+            film if isinstance(film, Film) else parse_film(film) for film in self.favorites
+        ))
         if self.display not in DISPLAYS:
             raise ValueError(f"display must be one of {DISPLAYS}, not {self.display!r}")
         if isinstance(self.interval_minutes, bool) or not isinstance(self.interval_minutes, (int, float)):
@@ -25,6 +34,17 @@ class Config:
             raise ValueError("interval_minutes must be greater than 0")
         if not isinstance(self.flash, bool):
             raise ValueError("flash must be true or false")
+
+
+def parse_film(text: object) -> Film:
+    """ "The Big Lebowski (1998)" -> Film("The Big Lebowski", 1998). The year is optional
+    but helps find the right Wikiquote page."""
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError(f'each favorite must be a "Title (Year)" string, not {text!r}')
+    match = re.fullmatch(r"(.*\S)\s*\((\d{4})\)", text.strip())
+    if match:
+        return Film(match.group(1), int(match.group(2)))
+    return Film(text.strip())
 
 
 def load_config(path: Path = CONFIG_PATH) -> Config:

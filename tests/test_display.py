@@ -10,6 +10,7 @@ from PIL import Image
 
 from moviequotes.config import Config, load_config
 from moviequotes.display import make_display
+from moviequotes.models import Film
 from moviequotes.palette import PANEL_COLORS
 from moviequotes.renderer import HEIGHT, WIDTH
 
@@ -37,6 +38,20 @@ class ConfigTests(unittest.TestCase):
     def test_rejects_unknown_key(self):
         with self.assertRaises(ValueError):
             self._load('dispaly = "inky"\n')
+
+    def test_reads_favorites(self):
+        config = self._load('favorites = ["Heat (1995)", "Dr. Strangelove or: How I Learned (1964)", "Her"]\n')
+        self.assertEqual(config.favorites, (
+            Film("Heat", 1995), Film("Dr. Strangelove or: How I Learned", 1964), Film("Her"),
+        ))
+
+    def test_rejects_bad_favorites(self):
+        for text in ('favorites = "Heat (1995)"\n', 'favorites = [1995]\n', 'favorites = [""]\n'):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                self._load(text)
+
+    def test_repo_config_loads(self):
+        load_config(REPO / "config.toml")
 
     def test_rejects_bad_interval(self):
         for value in ("0", "-1", "true", '"5"'):
