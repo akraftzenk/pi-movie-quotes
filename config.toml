@@ -9,9 +9,16 @@ interval_minutes = 5
 # Preview only: flash black, then white, before each new quote, like the e-ink refresh.
 flash = true
 
-# Films to quote, as "Title (Year)". The year picks the right Wikiquote page
-# ("Heat (1995)", not another "Heat"). Until the Letterboxd ratings source is built, these
-# are the only films shown; leave the list empty to cycle the built-in sample quotes.
+# Letterboxd username whose ratings pick the films. Ratings come from his export
+# (data/ratings.csv) plus his public RSS feed, checked once a day. "" = favorites only.
+letterboxd_user = "kraftmac24"
+
+# How many of his highest-rated films to quote.
+top_films = 100
+
+# Films always quoted, on top of his top-rated ones, as "Title (Year)". The year picks the
+# right Wikiquote page ("Heat (1995)", not another "Heat"). With no favorites and no
+# ratings, the frame cycles the built-in sample quotes.
 favorites = [
     "The Big Lebowski (1998)",
     "The Princess Bride (1987)",

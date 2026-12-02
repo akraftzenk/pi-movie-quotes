@@ -26,11 +26,12 @@ python -m moviequotes           # emulator window (Space: next quote, C: panel/p
 python -m moviequotes.samples   # renders sample quote cards to output/*.png
 python -m moviequotes.quotes    # which Wikiquote page each favorite maps to, and how many quotes fit
 python -m moviequotes.quotes "Heat (1995)"   # one film, with every usable quote listed
+python -m moviequotes.ratings   # his top-rated films, from the export and his RSS feed
 python -m unittest -v           # runs the tests (offline; Wikiquote is faked)
 ```
 
-Quotes come from Wikiquote for the `favorites` in `config.toml` (the Letterboxd ratings source,
-coming next, will supply the full film list). Each film's page is found by trying
+Films are the `favorites` in `config.toml` plus his `top_films` highest-rated films on Letterboxd
+(see Ratings below). Quotes come from Wikiquote. Each film's page is found by trying
 "Title (Year film)", "Title (film)", "Title", then a search, and only accepted if Wikiquote files
 it as a film from that year (±1). Every bulleted quote and Dialogue exchange is kept, minus
 [stage directions]; quotes outside 30–220 characters are skipped when picking. Results are cached
@@ -39,6 +40,21 @@ used if Wikiquote can't be reached.
 
 Posters are read from `cache/posters/` (gitignored, so posters stay out of the repo) for the sample
 films until OMDb is hooked up; a card without a poster falls back to the full-width layout.
+
+## Ratings
+
+His ratings come from two places, merged per film (title + year), newest rating wins:
+
+- **`data/ratings.csv`**, from a Letterboxd export (he does Settings → Data → Export your data,
+  then unzip and copy `ratings.csv` into `data/`). It has every film he has rated, and is gitignored.
+- **His public RSS feed** (`letterboxd.com/<user>/rss/`): his ~50 latest diary entries and reviews
+  with their stars, fetched at most once a day. Every rated entry seen is kept in
+  `cache/ratings.json`, so ratings logged after the export keep counting once they scroll off the feed.
+
+The app rechecks the film list hourly; if the feed can't be reached, the cached ratings are used and
+it tries again an hour later. Films are ranked by stars, ties going to the more recently rated.
+A rating changed or removed without a diary entry only shows up in a fresh export. Without an
+export, only the ~50 films in the feed are known (low-rated ones included).
 
 ## Config
 
@@ -49,7 +65,9 @@ films until OMDb is hooked up; a card without a poster falls back to the full-wi
 | `display` | `"preview"` | `"preview"` = emulator window on Windows; `"inky"` = the real panel on the Pi |
 | `interval_minutes` | `5` | Minutes between quotes |
 | `flash` | `true` | Preview only: flash black, then white, before each quote, like the e-ink refresh |
-| `favorites` | `[]` | Films to quote, as `"Title (Year)"`; empty = cycle the built-in sample quotes |
+| `letterboxd_user` | `""` | Whose ratings pick the films; `""` = favorites only |
+| `top_films` | `100` | How many of his highest-rated films to quote |
+| `favorites` | `[]` | Films always quoted, as `"Title (Year)"`; no favorites and no ratings = cycle the sample quotes |
 
 ## Fonts
 

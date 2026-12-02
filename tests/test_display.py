@@ -45,6 +45,16 @@ class ConfigTests(unittest.TestCase):
             Film("Heat", 1995), Film("Dr. Strangelove or: How I Learned", 1964), Film("Her"),
         ))
 
+    def test_reads_letterboxd_settings(self):
+        config = self._load('letterboxd_user = "kraftmac24"\ntop_films = 50\n')
+        self.assertEqual((config.letterboxd_user, config.top_films), ("kraftmac24", 50))
+
+    def test_rejects_bad_letterboxd_settings(self):
+        for text in ('letterboxd_user = "letterboxd.com/kraftmac24"\n', "letterboxd_user = 24\n",
+                     "top_films = 0\n", "top_films = 2.5\n", "top_films = true\n"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                self._load(text)
+
     def test_rejects_bad_favorites(self):
         for text in ('favorites = "Heat (1995)"\n', 'favorites = [1995]\n', 'favorites = [""]\n'):
             with self.subTest(text=text), self.assertRaises(ValueError):

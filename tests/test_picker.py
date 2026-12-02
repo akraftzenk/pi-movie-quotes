@@ -66,6 +66,18 @@ class PickerTests(unittest.TestCase):
             shown = {film for film, _ in self.picks(self.picker(films), 4)}
         self.assertEqual(shown, {C})
 
+    def test_set_films_drops_and_adds(self):
+        films = {f: [q(i, f) for i in range(3)] for f in (A, B, C)}
+        picker = self.picker({A: films[A], B: films[B]})
+        self.picks(picker, 1)
+        picker.source = FakeSource(films)
+        picker.set_films([B, C])
+        shown = [film for film, _ in self.picks(picker, 5)]
+        self.assertNotIn(A, shown)
+        self.assertIn(C, shown)
+        with self.assertRaises(ValueError):
+            picker.set_films([])
+
     def test_no_quotes_anywhere(self):
         with self.assertRaises(NoQuotes):
             self.picks(self.picker({A: [], B: ["Too short."]}), 1)

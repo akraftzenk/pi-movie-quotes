@@ -18,9 +18,15 @@ class Config:
     display: str = "preview"       # "preview" on Windows, "inky" on the Pi
     interval_minutes: float = 5.0  # time between quotes
     flash: bool = True             # preview only: mimic the e-ink refresh flash
-    favorites: tuple[Film, ...] = ()  # films to quote, written "Title (Year)" in the file
+    favorites: tuple[Film, ...] = ()  # always quoted, written "Title (Year)" in the file
+    letterboxd_user: str = ""      # whose ratings pick the films; "" = favorites only
+    top_films: int = 100           # how many of his highest-rated films to quote
 
     def __post_init__(self) -> None:
+        if not isinstance(self.letterboxd_user, str) or not re.fullmatch(r"[A-Za-z0-9_]*", self.letterboxd_user):
+            raise ValueError('letterboxd_user must be a Letterboxd username like "kraftmac24"')
+        if isinstance(self.top_films, bool) or not isinstance(self.top_films, int) or self.top_films < 1:
+            raise ValueError("top_films must be a whole number, 1 or more")
         if not isinstance(self.favorites, (list, tuple)):
             raise ValueError('favorites must be a list like ["The Big Lebowski (1998)"]')
         object.__setattr__(self, "favorites", tuple(

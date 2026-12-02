@@ -26,16 +26,23 @@ class CardPicker:
     def __init__(self, films: Sequence[Film], source: QuoteSource,
                  poster_for: Callable[[Film], Image.Image | None] = lambda film: None,
                  rng: random.Random | None = None) -> None:
-        if not films:
-            raise ValueError("no films to pick from")
-        self.films = list(films)
         self.source = source
         self.poster_for = poster_for
         self.rng = rng or random.Random()
         self._round: list[Film] = []
         self._last_film: Film | None = None
-        self._shown: dict[Film, set[str]] = {}
+        self._shown: dict[tuple[str, int | None], set[str]] = {}  # by title and year
         self._unfit: set[str] = set()  # quotes the renderer couldn't fit
+        self.set_films(films)
+
+    def set_films(self, films: Sequence[Film]) -> None:
+        """Switch to a new film list (his ratings changed). Films dropped from the list
+        leave the current round; new ones join from the next round."""
+        if not films:
+            raise ValueError("no films to pick from")
+        self.films = list(films)
+        keep = set(self.films)
+        self._round = [film for film in self._round if film in keep]
 
     def next_card(self) -> Image.Image:
         # The rest of this round plus a whole new one, so every film gets a try even when
@@ -66,7 +73,7 @@ class CardPicker:
         usable = [q for q in dict.fromkeys(quotes) if quote_length_ok(q) and q not in self._unfit]
         if not usable:
             return None
-        shown = self._shown.setdefault(film, set())
+        shown = self._shown.setdefault((film.title, film.year), set())
         fresh = [q for q in usable if q not in shown] or usable
         if len(fresh) == len(usable):
             shown.clear()  # every quote has had its turn; start over
