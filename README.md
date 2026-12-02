@@ -1,0 +1,25 @@
+# pi-movie-quotes
+
+A framed 7.3" color e-ink display (Pimoroni Inky Impression, 800×480, Spectra 6) on a Raspberry Pi
+that shows a new quote every few minutes from one of my brother's 100 highest-rated films on Letterboxd.
+Quotes come from Wikiquote.
+
+The app is built and tested on Windows in an emulator window, then moved to the Pi by changing one
+config setting (`display = "preview"` → `display = "inky"`).
+
+## Setup (Windows)
+
+Requires Python 3.11+ (3.13 recommended, to match Raspberry Pi OS).
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Tkinter ships with the python.org installer on Windows; no extra install needed.
+
+## Setup (Pi)
+
+Install Pimoroni's `inky` library with their `install.sh` (it enables SPI/I2C and creates a venv),
+then install `requirements.txt` into that venv. `inky` is never needed on Windows.

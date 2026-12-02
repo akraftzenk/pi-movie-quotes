@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime caches and output (rebuilt from Letterboxd / Wikiquote)
+cache/
+output/
+
+# Personal data: his Letterboxd export stays out of Git
+data/ratings.csv
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
