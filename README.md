@@ -19,6 +19,19 @@ pip install -r requirements.txt
 
 Tkinter ships with the python.org installer on Windows; no extra install needed.
 
+## Try it
+
+```powershell
+python -m moviequotes.samples   # renders sample quote cards to output/*.png
+python -m unittest -v           # runs the tests
+```
+
+## Fonts
+
+`assets/fonts/` holds static, Latin-subset cuts of [Literata](https://github.com/googlefonts/literata)
+(quote text) and [Oswald](https://github.com/googlefonts/OswaldFont) (title), both under the SIL Open Font
+License (see the `OFL-*.txt` files there). They are bundled so text renders identically on Windows and the Pi.
+
 ## Setup (Pi)
 
 Install Pimoroni's `inky` library with their `install.sh` (it enables SPI/I2C and creates a venv),
