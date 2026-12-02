@@ -22,9 +22,22 @@ Tkinter ships with the python.org installer on Windows; no extra install needed.
 ## Try it
 
 ```powershell
+python -m moviequotes           # opens the emulator window (Space: next quote, Esc: quit)
 python -m moviequotes.samples   # renders sample quote cards to output/*.png
 python -m unittest -v           # runs the tests
 ```
+
+Until the Wikiquote and Letterboxd sources are built, the window cycles through the sample quotes.
+
+## Config
+
+`config.toml` at the repo root:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `display` | `"preview"` | `"preview"` = emulator window on Windows; `"inky"` = the real panel on the Pi |
+| `interval_minutes` | `5` | Minutes between quotes |
+| `flash` | `true` | Preview only: flash black, then white, before each quote, like the e-ink refresh |
 
 ## Fonts
 

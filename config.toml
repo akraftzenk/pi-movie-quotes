@@ -1,0 +1,10 @@
+# Movie quote frame settings.
+
+# "preview" opens the emulator window (Windows); "inky" drives the real panel (Pi).
+display = "preview"
+
+# Minutes between quotes.
+interval_minutes = 5
+
+# Preview only: flash black, then white, before each new quote, like the e-ink refresh.
+flash = true

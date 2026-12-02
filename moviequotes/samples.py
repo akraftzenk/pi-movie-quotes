@@ -6,7 +6,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from pathlib import Path
+
+from PIL import Image
 
 from .models import Film
 from .renderer import QuoteDoesNotFit, quote_length_ok, render
@@ -34,6 +37,23 @@ SAMPLES: list[tuple[str, Film]] = [
     ("A film with no year and no rating should still lay out cleanly on the card.",
      Film("Untitled Test")),
 ]
+
+
+def sample_cards() -> Iterator[Image.Image]:
+    """Rendered sample cards, round and round, skipping any that don't fit."""
+    while True:
+        shown = 0
+        for quote, film in SAMPLES:
+            if not quote_length_ok(quote):
+                continue
+            try:
+                image = render(quote, film)
+            except QuoteDoesNotFit:
+                continue
+            shown += 1
+            yield image
+        if not shown:
+            raise RuntimeError("no sample quote fits the card")
 
 
 def _slug(text: str) -> str:
