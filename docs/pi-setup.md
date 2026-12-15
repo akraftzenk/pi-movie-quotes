@@ -29,7 +29,8 @@ Get-Content ~\.ssh\id_ed25519.pub   # the public key: you will paste this into I
      2.4 GHz networks only.)
    - **Time zone** and keyboard layout.
    - **SSH:** turn it on, choose public-key authentication, and paste the key from step 1.
-   - **Raspberry Pi Connect:** leave it off here; setup turns it on in step 5.
+   - **Raspberry Pi Connect:** turning it on here signs the Pi in to your Raspberry Pi ID
+     straight away. If you leave it off, setup turns it on in step 5 and you sign in then.
 4. Write the card and wait for it to verify.
 
 **No microSD reader?** A Pi 4 can do this itself: with the blank card in, Ethernet plugged in, and a
@@ -107,14 +108,15 @@ a Spectra 6 refresh flashes for 20–30 seconds before the image settles. To wat
 ssh -t moviequotes journalctl -u moviequotes -f    # Ctrl+C to stop
 ```
 
-Then sign the Pi in to Raspberry Pi Connect, once:
+Then check that the Pi is signed in to Raspberry Pi Connect:
 
 ```powershell
-ssh -t moviequotes rpi-connect signin
+ssh moviequotes rpi-connect status
 ```
 
-It prints a link: open it on this PC, sign in with (or create) a Raspberry Pi ID, and name the
-device. Turn on two-factor authentication for that account, since it can open a shell on the Pi.
+If it says `Signed in: yes` (it will if you turned Connect on in Imager), you're done. If not,
+run `ssh -t moviequotes rpi-connect signin`: it prints a link to open on this PC, where you sign
+in with (or create) a Raspberry Pi ID and name the device. Turn on two-factor authentication for that account, since it can open a shell on the Pi.
 The Pi then shows up at connect.raspberrypi.com, and **Remote shell** there gives you a
 terminal on it from anywhere.
 
