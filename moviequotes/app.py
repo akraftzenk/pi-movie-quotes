@@ -20,7 +20,8 @@ from .models import Film
 from .picker import CardPicker
 from .quotes import QuoteSource
 from .ratings import RatingsSource, films_to_show
-from .samples import sample_cards, sample_poster
+from .posters import poster_source
+from .samples import sample_cards
 
 FILMS_CHECK_S = 3600
 
@@ -58,11 +59,12 @@ def main() -> None:
     display = make_display(config)
     list_films = film_lister(config)
     films = list_films()
+    posters = poster_source(config.max_posters)
     if films:
-        picker = CardPicker(films, QuoteSource(), poster_for=sample_poster)
+        picker = CardPicker(films, QuoteSource(), poster_for=posters.poster_for)
         next_image = card_maker(list_films, picker)
     else:
-        cards = sample_cards()
+        cards = sample_cards(posters.poster_for)
         next_image = lambda: next(cards)  # noqa: E731
     try:
         display.run(next_image, config.interval_minutes * 60)

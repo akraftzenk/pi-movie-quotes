@@ -8,9 +8,9 @@ Copies the app from this PC to the Pi and restarts the frame. No commit or push 
 .\scripts\deploy.ps1 -Setup    # first time only: also installs everything on the Pi
 
 .NOTES
-What is copied: config.toml, requirements.txt, moviequotes/, assets/, scripts/, deploy/,
-data/ (his ratings.csv) and cache/posters/. The Pi keeps its own quote and ratings caches
-and its .venv. On the Pi, config.toml is always switched to display = "inky".
+What is copied: config.toml, requirements.txt, moviequotes/, assets/, scripts/, deploy/
+and data/ (his ratings.csv and the OMDb key). The Pi keeps its own quote, ratings and
+poster caches and its .venv. On the Pi, config.toml is always switched to display = "inky".
 #>
 param(
     [string]$Target = "moviequotes",  # an SSH host alias from ~/.ssh/config, or user@host
@@ -21,7 +21,7 @@ $ErrorActionPreference = "Stop"
 
 $repo = Split-Path -Parent $PSScriptRoot
 $include = @("config.toml", "requirements.txt", "moviequotes", "assets", "scripts", "deploy",
-             "data", "cache/posters") | Where-Object { Test-Path (Join-Path $repo $_) }
+             "data") | Where-Object { Test-Path (Join-Path $repo $_) }
 $archive = Join-Path ([IO.Path]::GetTempPath()) "pi-movie-quotes.tgz"
 
 # Windows' own tar (bsdtar). ustar format, so the Pi's tar sees no Windows-only headers.

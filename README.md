@@ -27,7 +27,8 @@ python -m moviequotes.samples   # renders sample quote cards to output/*.png
 python -m moviequotes.quotes    # which Wikiquote page each favorite maps to, and how many quotes fit
 python -m moviequotes.quotes "Heat (1995)"   # one film, with every usable quote listed
 python -m moviequotes.ratings   # his top-rated films, from the export and his RSS feed
-python -m unittest -v           # runs the tests (offline; Wikiquote is faked)
+python -m moviequotes.posters   # fetch and cache posters for the favorites (or "Title (Year)")
+python -m unittest -v           # runs the tests (offline; Wikiquote and OMDb are faked)
 ```
 
 Films are the `favorites` in `config.toml` plus his `top_films` highest-rated films on Letterboxd
@@ -38,8 +39,18 @@ it as a film from that year (±1). Every bulleted quote and Dialogue exchange is
 per film in `cache/quotes/` for 90 days (30 for films with no page), and an expired cache is still
 used if Wikiquote can't be reached.
 
-Posters are read from `cache/posters/` (gitignored, so posters stay out of the repo) for the sample
-films until OMDb is hooked up; a card without a poster falls back to the full-width layout.
+## Posters
+
+Posters come from [OMDb](https://www.omdbapi.com/). Get a free key at omdbapi.com/apikey.aspx
+(1,000 requests a day; click the activation link in the email), then save it on its own in
+`data/omdb_api_key.txt` (gitignored; `deploy.ps1` copies it to the Pi) or set `OMDB_API_KEY`.
+Check it with `python -m moviequotes.posters`.
+
+Each film is looked up by title and year, falling back to a search that allows the year either
+side. Posters are saved to `cache/posters/` the first time a film comes up, and at most
+`max_posters` are kept: when the cache is full, the oldest download is deleted to make room.
+Films OMDb has no poster for are noted in `cache/posters/missing.json` and asked about again after
+30 days. With no key, or while OMDb can't be reached, cards use the full-width layout without a poster.
 
 ## Ratings
 
@@ -67,6 +78,7 @@ export, only the ~50 films in the feed are known (low-rated ones included).
 | `flash` | `true` | Preview only: flash black, then white, before each quote, like the e-ink refresh |
 | `letterboxd_user` | `""` | Whose ratings pick the films; `""` = favorites only |
 | `top_films` | `100` | How many of his highest-rated films to quote |
+| `max_posters` | `150` | Posters kept in `cache/posters/`; when full, the oldest is deleted for a new one |
 | `favorites` | `[]` | Films always quoted, as `"Title (Year)"`; no favorites and no ratings = cycle the sample quotes |
 
 ## Fonts

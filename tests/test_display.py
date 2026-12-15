@@ -55,6 +55,12 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 self._load(text)
 
+    def test_reads_max_posters(self):
+        self.assertEqual(self._load("max_posters = 20\n").max_posters, 20)
+        for value in ("0", "2.5", "true", '"20"'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self._load(f"max_posters = {value}\n")
+
     def test_rejects_bad_favorites(self):
         for text in ('favorites = "Heat (1995)"\n', 'favorites = [1995]\n', 'favorites = [""]\n'):
             with self.subTest(text=text), self.assertRaises(ValueError):

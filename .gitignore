@@ -8,8 +8,9 @@ venv/
 cache/
 output/
 
-# Personal data: his Letterboxd export stays out of Git
+# Personal data: his Letterboxd export and the OMDb key stay out of Git
 data/ratings.csv
+data/omdb_api_key.txt
 
 # Editors / OS
 .vscode/

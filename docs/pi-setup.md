@@ -134,8 +134,8 @@ It copies the working folder as it is, so nothing needs to be committed or pushe
 deploy:
 
 - replaces `moviequotes/`, `assets/`, `scripts/` and `deploy/` on the Pi, and copies
-  `config.toml`, `requirements.txt`, `data/` and `cache/posters/`,
-- leaves the Pi's own quote and ratings caches and its `.venv` alone,
+  `config.toml`, `requirements.txt` and `data/` (ratings export and OMDb key),
+- leaves the Pi's own quote, ratings and poster caches and its `.venv` alone,
 - reinstalls Python packages only when `requirements.txt` changed,
 - sets `display = "inky"` in the Pi's copy of `config.toml`, so the file in the repo stays on
   `"preview"`,
