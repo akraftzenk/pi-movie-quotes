@@ -77,5 +77,12 @@ License (see the `OFL-*.txt` files there). They are bundled so text renders iden
 
 ## Setup (Pi)
 
-Install Pimoroni's `inky` library with their `install.sh` (it enables SPI/I2C and creates a venv),
-then install `requirements.txt` into that venv. `inky` is never needed on Windows.
+See [docs/pi-setup.md](docs/pi-setup.md) for the first-time setup: flashing the card, fitting
+the display, and installing the app as a service that starts at boot. After that, every change
+reaches the frame with one command from Windows:
+
+```powershell
+.\scripts\deploy.ps1          # copy the app to the Pi and restart the frame
+```
+
+The Pi gets Pimoroni's `inky` library in its own venv; `inky` is never needed on Windows.

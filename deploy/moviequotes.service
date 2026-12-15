@@ -1,0 +1,17 @@
+# Starts the frame at boot. scripts/pi-setup.sh fills in @USER@ and @APP_DIR@ and installs
+# this as /etc/systemd/system/moviequotes.service.
+[Unit]
+Description=Movie quote e-ink frame
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@APP_DIR@
+ExecStart=@APP_DIR@/.venv/bin/python -m moviequotes
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
